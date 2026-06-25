@@ -1,293 +1,286 @@
 <!DOCTYPE html>
-<!-- original:https://codepen.io/boudra/pen/raErwP -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Calendar</title>
-
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-    font-family: monospace;
+            font-family: monospace;
+            background-color: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
 
-}
+        .calendar-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+        }
 
-.wrapper {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    min-height: 100%;
-}
+        table {
+            border-collapse: collapse;
+            table-layout: fixed;
+            position: absolute;
+            background-color: #fff;
+            border: 2px solid #000;
+            border-radius: 5px;
+            box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            height: 100%;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
 
+        table.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
 
-#calendar {
-    margin:  0 auto;
-    font-size: 14px;
-}
-table {
-    border-collapse: collapse;
-    table-layout: fixed;
-    position: absolute;
-    background-color: #fff;
-    border: 2px solid #000000;
-    box-shadow: 2px 2px 1px 0px #000000;
-    border-radius: 5px;
-}
+        .month-header {
+            background-color: #000;
+            color: #fff;
+            font-size: 1.5em;
+            position: relative;
+        }
 
-.month{
-    background-color: #000;
-    color: #fff;
-    font-size: 1.5em;
-}
-.year {
-    font-size: 12px;
-    font-weight: normal;
-    display: block;
-    text-shadow: none;
-    color: #fff;
-}
+        .year {
+            font-size: 12px;
+            font-weight: normal;
+            display: block;
+            color: #fff;
+        }
 
-.day-header{
-    background-color: #f3fff3;
-}
+        .day-header {
+            background-color: #f3fff3;
+            font-weight: bold;
+        }
 
-td,th {
-    text-align: center;
-    background-color: #fff;
-}
-th {
-    padding: 10px;
-    /* background-color: #000000;
-    color: #fff; */
-    /* font-weight: normal; */
-}
+        td, th {
+            text-align: center;
+            padding: 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
 
+        th {
+            padding: 10px;
+        }
 
+        td span {
+            color: #000;
+            padding: 10px;
+            display: block;
+            transition: background-color 0.2s ease;
+        }
 
+        td.today span {
+            font-weight: bold;
+            background-color: #000;
+            color: #fff;
+        }
 
-td {
-    padding: 0;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
-}
-td>span {
-    color: rgb(0, 0, 0);
-    padding: 10px;
-    display: block;
-    border: 2px solid transparent;
-    transition: border 0.3s ease;
-}
+        td.other-month span {
+            opacity: 0.3;
+        }
 
+        .nav-button {
+            background: #000;
+            color: #fff;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 5px 10px;
+            height: 30px;
+            width: 30px;
+            position: absolute;
+            top: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            z-index: 10;
+        }
 
-td.avui>span {
-    font-weight: bold;
-    background-color: #000000;
-    color: #fff;
-}
-td.fora > span {
-    opacity: 0.2;
-}
+        .nav-button:hover {
+            background-color: #333;
+        }
 
+        .prev-button {
+            left: 10px;
+        }
 
-.boto-next, .boto-prev {
-    background: #000;
-    color: #fff;
-    font-family: inherit;
-    border: none;
-    font-size: 25px;
-    font-weight: bold;
-    text-shadow: inherit;
-    padding: 2px 10px 5px 10px;
-    line-height: 1px;
-    height: 30px;
-    width: 30px;
-    vertical-align: middle;
-    position: absolute;
-    top: 15px;
-}
-.boto-next { right: 10px; padding-left: 13px; }
-.boto-prev { left: 10px; padding-right: 13px;}
+        .next-button {
+            right: 10px;
+        }
 
+        @media (max-width: 500px) {
+            .calendar-container {
+                max-width: 100%;
+                height: 350px;
+            }
 
+            table {
+                font-size: 14px;
+            }
+
+            td span, th {
+                padding: 8px 2px;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="">
-        <div id="calendar"></div>
-      </div>
-      <script>
-        var months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
-];
+    <div class="calendar-container" id="calendar"></div>
 
-var days = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wedensday',
-    'Thursday',
-    'Friday',
-    'Saturday'
-];
+    <script>
+        const MONTHS = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
 
-var days_abr = [
-    'Su',
-    'Mo',
-    'Tu',
-    'We',
-    'Th',
-    'Fr',
-    'Sa'
-];
+        const DAYS_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-Number.prototype.pad = function(num) {
-    var str = '';
-    for(var i = 0; i < (num-this.toString().length); i++)
-        str += '0';
-    return str += this.toString();
-}
+        class Calendar {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+                this.currentDate = new Date();
+                this.render();
+                this.attachEventListeners();
+            }
 
-function calendar(widget, data)
-{
+            padNumber(num, length = 2) {
+                return String(num).padStart(length, '0');
+            }
 
-    var original = widget.getElementsByClassName('actiu')[0];
+            render() {
+                const table = document.createElement('table');
+                table.setAttribute('data-date', this.getDateString());
 
-    if(typeof original === 'undefined')
-    {
-        original = document.createElement('table');
-        original.setAttribute('data-actual',
-			      data.getFullYear() + '/' +
-			      data.getMonth().pad(2) + '/' +
-			      data.getDate().pad(2))
-        widget.appendChild(original);
-    }
+                // Header with title and nav buttons
+                const headerRow = document.createElement('tr');
+                const headerCell = document.createElement('th');
+                headerCell.colSpan = 7;
+                headerCell.className = 'month-header';
 
-    var diff = data - new Date(original.getAttribute('data-actual'));
+                const prevBtn = document.createElement('button');
+                prevBtn.className = 'nav-button prev-button';
+                prevBtn.innerHTML = '◀';
+                prevBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    this.previousMonth();
+                };
 
-    diff = new Date(diff).getMonth();
+                const titleSpan = document.createElement('span');
+                titleSpan.innerHTML = `${MONTHS[this.currentDate.getMonth()]}<span class="year">${this.currentDate.getFullYear()}</span>`;
 
-    var e = document.createElement('table');
+                const nextBtn = document.createElement('button');
+                nextBtn.className = 'nav-button next-button';
+                nextBtn.innerHTML = '▶';
+                nextBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    this.nextMonth();
+                };
 
-    e.className = diff  === 0 ? 'amagat-esquerra' : 'amagat-dreta';
-    e.innerHTML = '';
+                headerCell.appendChild(prevBtn);
+                headerCell.appendChild(titleSpan);
+                headerCell.appendChild(nextBtn);
+                headerRow.appendChild(headerCell);
+                table.appendChild(headerRow);
 
-    widget.appendChild(e);
+                // Day headers
+                const dayHeaderRow = document.createElement('tr');
+                DAYS_SHORT.forEach(day => {
+                    const th = document.createElement('th');
+                    th.className = 'day-header';
+                    th.textContent = day;
+                    dayHeaderRow.appendChild(th);
+                });
+                table.appendChild(dayHeaderRow);
 
-    e.setAttribute('data-actual',
-                   data.getFullYear() + '/' +
-                   data.getMonth().pad(2) + '/' +
-                   data.getDate().pad(2))
+                // Calendar days
+                const firstDay = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), 1).getDay();
+                const daysInMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+                const daysInPrevMonth = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth(), 0).getDate();
 
-    var fila = document.createElement('tr');
-    var titol = document.createElement('th');
-    titol.setAttribute('colspan', 7);
-    titol.setAttribute('class','month');
+                let dayCounter = 1;
+                let prevDayCounter = daysInPrevMonth - firstDay + 1;
 
-    var boto_prev = document.createElement('button');
-    boto_prev.className = 'boto-prev';
-    boto_prev.innerHTML = '&#9666;';
+                for (let week = 0; week < 6; week++) {
+                    const weekRow = document.createElement('tr');
 
-    var boto_next = document.createElement('button');
-    boto_next.className = 'boto-next';
-    boto_next.innerHTML = '&#9656;';
+                    for (let day = 0; day < 7; day++) {
+                        const cell = document.createElement('td');
+                        const span = document.createElement('span');
 
-    titol.appendChild(boto_prev);
-    titol.appendChild(document.createElement('span')).innerHTML = 
-        months[data.getMonth()] + '<span class="year">' + data.getFullYear() + '</span>';
+                        if (week === 0 && day < firstDay) {
+                            // Previous month's days
+                            span.textContent = prevDayCounter++;
+                            cell.className = 'other-month';
+                        } else if (dayCounter > daysInMonth) {
+                            // Next month's days
+                            span.textContent = dayCounter - daysInMonth;
+                            cell.className = 'other-month';
+                        } else {
+                            // Current month's days
+                            span.textContent = dayCounter;
+                            if (this.isToday(dayCounter)) {
+                                cell.className = 'today';
+                            }
+                            dayCounter++;
+                        }
 
-    titol.appendChild(boto_next);
+                        cell.appendChild(span);
+                        weekRow.appendChild(cell);
+                    }
 
-    boto_prev.onclick = function() {
-        data.setMonth(data.getMonth() - 1);
-        calendar(widget, data);
-    };
+                    table.appendChild(weekRow);
+                }
 
-    boto_next.onclick = function() {
-        data.setMonth(data.getMonth() + 1);
-        calendar(widget, data);
-    };
+                // Remove old table
+                const oldTable = this.container.querySelector('table');
+                if (oldTable) {
+                    oldTable.classList.add('hidden');
+                    setTimeout(() => oldTable.remove(), 300);
+                }
 
-    fila.appendChild(titol);
-    e.appendChild(fila);
+                this.container.appendChild(table);
+            }
 
-    fila = document.createElement('tr');
+            isToday(day) {
+                const today = new Date();
+                return day === today.getDate() &&
+                       this.currentDate.getMonth() === today.getMonth() &&
+                       this.currentDate.getFullYear() === today.getFullYear();
+            }
 
-    for(var i = 1; i < 7; i++)
-    {
-        fila.innerHTML += '<th class="day-header">' + days_abr[i] + '</th>';
-    }
+            getDateString() {
+                return `${this.currentDate.getFullYear()}/${this.padNumber(this.currentDate.getMonth() + 1)}/${this.padNumber(this.currentDate.getDate())}`;
+            }
 
-    fila.innerHTML += '<th class="day-header">' + days_abr[0] + '</th>';
-    e.appendChild(fila);
+            previousMonth() {
+                this.currentDate.setMonth(this.currentDate.getMonth() - 1);
+                this.render();
+            }
 
-    /* Obtinc el dia que va acabar el mes anterior */
-    var inici_mes =
-        new Date(data.getFullYear(), data.getMonth(), -1).getDay();
+            nextMonth() {
+                this.currentDate.setMonth(this.currentDate.getMonth() + 1);
+                this.render();
+            }
 
-    var actual = new Date(data.getFullYear(),
-			  data.getMonth(),
-			  -inici_mes);
-
-    /* 6 setmanes per cobrir totes les posiblitats
-     *  Quedaria mes consistent alhora de mostrar molts mesos 
-     *  en una quadricula */
-    for(var s = 0; s < 6; s++)
-    {
-        var fila = document.createElement('tr');
-
-        for(var d = 1; d < 8; d++)
-        {
-	    var cela = document.createElement('td');
-	    var span = document.createElement('span');
-
-	    cela.appendChild(span);
-
-            span.innerHTML = actual.getDate();
-
-            if(actual.getMonth() !== data.getMonth())
-                cela.className = 'fora';
-
-            /* Si es avui el decorem */
-            if(data.getDate() == actual.getDate() &&
-	       data.getMonth() == actual.getMonth())
-		cela.className = 'avui';
-
-	    actual.setDate(actual.getDate()+1);
-            fila.appendChild(cela);
+            attachEventListeners() {
+                // Add any additional event listeners if needed
+            }
         }
 
-        e.appendChild(fila);
-    }
-
-    setTimeout(function() {
-        e.className = 'actiu';
-        original.className +=
-        diff === 0 ? ' amagat-dreta' : ' amagat-esquerra';
-    }, 20);
-
-    original.className = 'inactiu';
-
-    setTimeout(function() {
-        var inactius = document.getElementsByClassName('inactiu');
-        for(var i = 0; i < inactius.length; i++)
-            widget.removeChild(inactius[i]);
-    }, 1000);
-
-}
-
-calendar(document.getElementById('calendar'), new Date());
-
+        // Initialize calendar
+        new Calendar('calendar');
     </script>
 </body>
 </html>
